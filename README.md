@@ -53,13 +53,3 @@ docs/         Build log, screenshots
 | `terraform apply` | Ansible run |
 |---|---|
 | ![terraform apply output](assets/screenshots/terraform-apply-output.png) | ![ansible-playbook run](assets/screenshots/ansible-playbook-run.png) |
-
-## Live demo
-
-The infrastructure is not running permanently, on purpose. Leaving a NAT gateway and three servers up around the clock is a monthly bill for no benefit. The screenshots above and the CI run history in the Actions tab show it working. For a live walkthrough, the whole stack comes back up in minutes:
-
-```bash
-cd terraform && terraform apply      # ~45 resources
-# on the controller: install Ansible, clone the repo, run the playbooks
-cd terraform && terraform destroy    # when done
-```
