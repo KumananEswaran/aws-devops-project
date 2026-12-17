@@ -14,36 +14,7 @@ A containerised web app on AWS, built end to end with infrastructure as code, co
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    user([User])
-    cf[Cloudflare<br/>DNS + Tunnel]
-    gh[GitHub Actions]
-
-    subgraph aws[AWS VPC 10.0.0.0/24]
-        direction LR
-        subgraph pub[Public subnet]
-            web["web server<br/>nginx container · node_exporter"]
-        end
-        subgraph priv[Private subnet]
-            ctrl[controller<br/>Ansible]
-            mon["monitoring<br/>Prometheus · Grafana · cloudflared"]
-        end
-        nat[NAT gateway]
-        ecr[(ECR)]
-    end
-
-    user -->|"web.domain :80"| web
-    user -->|"monitoring.domain"| cf
-    cf -. "outbound tunnel" .- mon
-    ctrl -->|"SSH, inside VPC only"| web
-    ctrl -->|"SSH, inside VPC only"| mon
-    mon -->|"scrape :9100"| web
-    web -->|"pull image"| ecr
-    priv --> nat
-    gh -->|"OIDC · push image"| ecr
-    gh -->|"OIDC · SSM command"| ctrl
-```
+![Architecture: GitHub Actions deploys into a VPC with public and private subnets; Grafana is exposed through an outbound Cloudflare Tunnel](assets/architecture.png)
 
 - **Web server** is the only host with a public address (Elastic IP, port 80). Port 22 is open to the VPC only, never the internet.
 - **Controller and monitoring** sit in a private subnet and reach the internet through the NAT gateway. Nothing inbound is open to them.
@@ -71,6 +42,8 @@ docs/         Build log, screenshots
 
 `main` is protected by a ruleset: changes go through a PR and the three CI checks must pass.
 
+![Build and deploy run: image pushed to ECR, deployed over SSM, smoke test passed](assets/screenshots/actions-deploy-run.png)
+
 ## Screenshots
 
 | Grafana dashboard | Prometheus targets |
@@ -83,7 +56,7 @@ docs/         Build log, screenshots
 
 ## Live demo
 
-The infrastructure is not running permanently, on purpose. Leaving a NAT gateway and three servers up around the clock is a monthly bill for no benefit. The screenshots above, the CI run history in the Actions tab and the demo video (coming soon) show it working. For a live walkthrough, the whole stack comes back up in minutes:
+The infrastructure is not running permanently, on purpose. Leaving a NAT gateway and three servers up around the clock is a monthly bill for no benefit. The screenshots above and the CI run history in the Actions tab show it working. For a live walkthrough, the whole stack comes back up in minutes:
 
 ```bash
 cd terraform && terraform apply      # ~45 resources
