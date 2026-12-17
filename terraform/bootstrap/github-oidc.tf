@@ -117,19 +117,23 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"]
   }
 
-  # Only the controller runs the deploy; scoped by tag, and only with the stock run-shell document.
+  # Only the controller runs the deploy. The tag condition goes on the instance
+  # alone: an AWS-owned document has no tags, so a condition on it denies the call.
   statement {
-    sid     = "RunDeployOnController"
-    actions = ["ssm:SendCommand"]
-    resources = [
-      "arn:aws:ec2:${local.region}:${local.account_id}:instance/*",
-      "arn:aws:ssm:${local.region}::document/AWS-RunShellScript",
-    ]
+    sid       = "RunDeployOnController"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ec2:${local.region}:${local.account_id}:instance/*"]
     condition {
       test     = "StringEquals"
       variable = "ssm:resourceTag/Name"
       values   = ["devops-controller"]
     }
+  }
+
+  statement {
+    sid       = "UseRunShellScriptDocument"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ssm:${local.region}::document/AWS-RunShellScript"]
   }
 
   statement {
